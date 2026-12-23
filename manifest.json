@@ -1,0 +1,17 @@
+{
+  "name": "PrismCalc — Engineering Math Studio",
+  "short_name": "PrismCalc",
+  "description": "Colorful, interactive 1st-year engineering math calculator with background solving, step-by-step calculus, interactive graphs, and history.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fffbf4",
+  "theme_color": "#3b5bff",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

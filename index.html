@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#3b5bff" />
+  <meta name="description" content="Colorful, interactive 1st-year engineering math calculator app with background solving, step-by-step calculus, interactive graphs, and saved history." />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <title>PrismCalc — Colorful Engineering Math & Graph Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Decorative soft pastel blobs -->
+  <div class="bg-orb orb-coral" aria-hidden="true"></div>
+  <div class="bg-orb orb-amber" aria-hidden="true"></div>
+  <div class="bg-orb orb-mint" aria-hidden="true"></div>
+  <div class="bg-orb orb-cobalt" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">∫</div>
+        <div>
+          <h1 class="brand-title">PrismCalc</h1>
+          <p class="brand-sub">1st-Year Engineering Math Studio</p>
+        </div>
+      </div>
+
+      <nav class="mode-pills" aria-label="Quick topic filters">
+        <button class="mode-pill active" data-mode="auto">✨ Smart Paste</button>
+        <button class="mode-pill" data-mode="differentiate">d/dx Differentiate</button>
+        <button class="mode-pill" data-mode="integrate">∫ Integrate</button>
+        <button class="mode-pill" data-mode="graph">📈 Graph Lab</button>
+        <button class="mode-pill" data-mode="calculate">🧮 Quick Calc</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button type="button" class="topbar-icon-btn" id="quickCmdBtn" title="Quick Launcher & Examples (Ctrl+K)" aria-label="Open quick launcher">
+          <span aria-hidden="true">⌘</span>
+        </button>
+
+        <button type="button" class="topbar-icon-btn" id="helpModalBtn" title="Guide & Shortcuts (?)" aria-label="Open guide and shortcuts">
+          <span aria-hidden="true">?</span>
+        </button>
+
+        <button type="button" class="topbar-icon-btn" id="themeToggleBtn" title="Toggle Dark / Light theme" aria-label="Toggle color theme">
+          <span id="themeToggleIcon" aria-hidden="true">🌙</span>
+        </button>
+
+        <button type="button" class="history-toggle-btn" id="historyPanelToggle" aria-expanded="false" aria-controls="historyPanel" title="Open History Panel (Alt+H)">
+          <span aria-hidden="true">🕘</span>
+          <span class="hide-xs">History</span>
+          <span class="history-count-badge" id="historyCountBadge">0</span>
+        </button>
+
+        <div class="engine-status" id="engineStatus" title="Background Web Worker status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText" class="hide-sm">Background Engine Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Interactive Content -->
+    <main class="main-content" id="mainContent">
+      <!-- Friendly First-Time Welcome Guide Strip -->
+      <section class="welcome-strip" id="welcomeStrip" aria-label="Quick start guide">
+        <div class="welcome-steps">
+          <span class="ws-chip ws-1"><strong>1</strong> Paste any math sum</span>
+          <span class="ws-sep" aria-hidden="true">→</span>
+          <span class="ws-chip ws-2"><strong>2</strong> Runs live in background</span>
+          <span class="ws-sep" aria-hidden="true">→</span>
+          <span class="ws-chip ws-3"><strong>3</strong> Explore graph, notes &amp; history</span>
+        </div>
+        <div class="welcome-actions">
+          <button type="button" class="ws-try-btn" id="welcomeQuickDemoBtn">Try Demo Sum ✨</button>
+          <button type="button" class="ws-close-btn" id="dismissWelcomeBtn" aria-label="Dismiss welcome guide" title="Hide guide">✕</button>
+        </div>
+      </section>
+
+      <!-- STEP 1: Paste-First Hero Card -->
+      <section class="hero-card" aria-label="Paste or type your math question">
+        <div class="hero-header">
+          <div class="step-badge">STEP 1 · PASTE YOUR QUESTION</div>
+          <div class="live-detect-row">
+            <span class="detect-chip" id="detectChip">
+              <span class="detect-icon">💡</span>
+              <span id="detectLabel">Waiting for a sum — paste anything!</span>
+            </span>
+            <label class="auto-solve-toggle" title="Automatically run the background calculator when you paste a question">
+              <input type="checkbox" id="autoSolveOnPaste" checked />
+              <span>Auto-solve on paste</span>
+            </label>
+          </div>
+        </div>
+
+        <h2 class="hero-heading">
+          Copy &amp; paste any math sum — we solve it <span class="highlight-text">in the background</span>
+        </h2>
+        <p class="hero-desc">
+          Works with natural textbook questions, PDF copy-paste, Unicode symbols (<code>∫</code>, <code>²</code>, <code>π</code>, <code>√</code>), derivatives, definite/indefinite integrals, equations, arithmetic, and full curve descriptions.
+        </p>
+
+        <!-- Paste Input Wrapper -->
+        <div class="input-zone" id="inputZone">
+          <div class="input-top-bar">
+            <span class="input-label">Your Math Question / Expression</span>
+            <div class="input-quick-actions">
+              <button type="button" class="mini-btn" id="pasteBtn" title="Paste from clipboard">📋 Paste</button>
+              <button type="button" class="mini-btn" id="clearBtn" title="Clear input">✕ Clear</button>
+            </div>
+          </div>
+
+          <textarea
+            id="questionInput"
+            class="question-input"
+            rows="3"
+            placeholder="Try pasting: Find the derivative of x^3 - 3x^2 + 2x  OR  Integrate sin(x) + x^2 from 0 to pi  OR  Plot and describe y = x^3 - 3x"
+            spellcheck="false"
+            aria-label="Math question input"
+          ></textarea>
+
+          <!-- Live Parsed Preview Bar -->
+          <div class="parsed-preview" id="parsedPreview">
+            <span class="preview-tag">LIVE PREVIEW</span>
+            <span class="preview-body" id="parsedPreviewText">Type or paste a question to see how PrismCalc reads it before solving.</span>
+          </div>
+
+          <!-- Compact Symbol Toolbar -->
+          <div class="symbol-toolbar" aria-label="Insert math symbols">
+            <span class="toolbar-label">Insert:</span>
+            <button type="button" class="sym-btn" data-insert="x^2">x²</button>
+            <button type="button" class="sym-btn" data-insert="x^3">x³</button>
+            <button type="button" class="sym-btn" data-insert="^">xⁿ</button>
+            <button type="button" class="sym-btn" data-insert="sqrt(">√( )</button>
+            <button type="button" class="sym-btn" data-insert="pi">π</button>
+            <button type="button" class="sym-btn" data-insert="e^">eˣ</button>
+            <button type="button" class="sym-btn" data-insert="sin(">sin</button>
+            <button type="button" class="sym-btn" data-insert="cos(">cos</button>
+            <button type="button" class="sym-btn" data-insert="tan(">tan</button>
+            <button type="button" class="sym-btn" data-insert="ln(">ln</button>
+            <button type="button" class="sym-btn accent-coral" data-insert="d/dx ">d/dx</button>
+            <button type="button" class="sym-btn accent-cobalt" data-insert="integrate ">∫</button>
+            <button type="button" class="sym-btn accent-mint" data-insert=" from 0 to pi">0→π</button>
+          </div>
+        </div>
+
+        <!-- Primary Action Row -->
+        <div class="action-row">
+          <div class="example-pills-wrap">
+            <span class="examples-label">Try an example:</span>
+            <div class="example-chips" id="exampleChips">
+              <button type="button" class="ex-chip chip-coral" data-q="Find the derivative of x^3 - 3x^2 + 4x - 5">d/dx cubic</button>
+              <button type="button" class="ex-chip chip-cobalt" data-q="Integrate x^2 + sin(x) from 0 to pi">∫₀^π (x²+sin x)</button>
+              <button type="button" class="ex-chip chip-cobalt-soft" data-q="Integrate 3x^2 + 2e^x dx">∫ indefinite</button>
+              <button type="button" class="ex-chip chip-mint" data-q="Plot and describe y = x^3 - 3x">Graph x³−3x</button>
+              <button type="button" class="ex-chip chip-purple" data-q="Solve x^2 - 5x + 6 = 0">Solve quadratic</button>
+              <button type="button" class="ex-chip chip-amber" data-q="Calculate (245 * 18) / 7 + sqrt(625) - 3^4">Quick Sum</button>
+            </div>
+          </div>
+
+          <button type="button" class="solve-btn" id="solveBtn">
+            <span class="solve-btn-icon">🚀</span>
+            <span>Solve in Background</span>
+          </button>
+        </div>
+
+        <!-- Optional Integration Bounds Helper (shown when Integrate mode active or detected) -->
+        <div class="bounds-bar hidden" id="boundsBar">
+          <span class="bounds-title">∫ Optional Integration Limits:</span>
+          <label class="bound-field">
+            <span>Lower (a)</span>
+            <input type="text" id="boundLower" placeholder="e.g. 0" />
+          </label>
+          <label class="bound-field">
+            <span>Upper (b)</span>
+            <input type="text" id="boundUpper" placeholder="e.g. pi" />
+          </label>
+          <span class="bounds-hint">Leave blank for indefinite integral (+ C)</span>
+        </div>
+      </section>
+
+      <!-- BACKGROUND RUN PIPELINE TRACKER -->
+      <section class="pipeline-card" id="pipelineCard" aria-live="polite" aria-label="Background solver progress">
+        <div class="pipeline-header">
+          <div class="pipeline-title-wrap">
+            <span class="pipeline-badge" id="workerBadge">OFF-THREAD</span>
+            <span class="pipeline-title" id="pipelineTitle">Background Calculator Pipeline</span>
+          </div>
+          <span class="pipeline-time" id="pipelineTime">Ready to run</span>
+        </div>
+        <div class="pipeline-steps">
+          <div class="pipe-step" data-stage="parse">
+            <div class="pipe-num">1</div>
+            <div class="pipe-info">
+              <strong>Read &amp; Clean</strong>
+              <span id="stageParseMsg">Strip words &amp; normalize math</span>
+            </div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" data-stage="classify">
+            <div class="pipe-num">2</div>
+            <div class="pipe-info">
+              <strong>Detect Topic</strong>
+              <span id="stageClassifyMsg">Calculus, graph, or arithmetic</span>
+            </div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" data-stage="compute">
+            <div class="pipe-num">3</div>
+            <div class="pipe-info">
+              <strong>Compute Result</strong>
+              <span id="stageComputeMsg">Symbolic rules + numeric check</span>
+            </div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" data-stage="analyze">
+            <div class="pipe-num">4</div>
+            <div class="pipe-info">
+              <strong>Plot &amp; Describe</strong>
+              <span id="stageAnalyzeMsg">Roots, slopes &amp; curve notes</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Error Notice (if unparseable) -->
+      <div class="error-banner hidden" id="errorBanner" role="alert">
+        <span class="error-icon">⚠️</span>
+        <div class="error-body">
+          <strong id="errorTitle">Could not read that question yet</strong>
+          <p id="errorMessage">Try phrasing it like <code>d/dx (x^2 + sin(x))</code>, <code>integrate x^2 from 0 to 3</code>, or <code>y = x^2 - 4</code>.</p>
+          <div class="error-fix-chips" id="errorFixChips">
+            <button type="button" class="err-chip" data-q="Find the derivative of x^3 + 2x">Try d/dx cubic</button>
+            <button type="button" class="err-chip" data-q="Integrate x^2 from 0 to 3">Try ∫₀³ x² dx</button>
+            <button type="button" class="err-chip" data-q="Plot and describe y = sin(x)">Try Plot sin(x)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive View Focus Switcher (shown once results exist) -->
+      <div class="view-switcher hidden" id="viewSwitcher" role="tablist" aria-label="Switch result workspace view">
+        <span class="vs-label">WORKSPACE VIEW</span>
+        <div class="vs-pills">
+          <button type="button" class="vs-pill active" data-view="all">✨ All Bento</button>
+          <button type="button" class="vs-pill" data-view="steps">📋 Answer &amp; Steps</button>
+          <button type="button" class="vs-pill" data-view="graph">📈 Full Graph</button>
+          <button type="button" class="vs-pill" data-view="notes">📝 Graph Notes</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: RESULTS BENTO DASHBOARD -->
+      <section class="results-grid hidden" id="resultsSection" aria-label="Calculated solution and graph analysis">
+        <!-- Answer Card -->
+        <article class="card answer-card theme-cobalt" id="answerCard">
+          <div class="card-top-row">
+            <span class="topic-pill" id="resultTopicPill">DEFINITE INTEGRAL</span>
+            <span class="exec-badge" id="resultExecBadge">Worker · 8 ms</span>
+          </div>
+          <div class="question-echo" id="resultQuestionEcho">Question: —</div>
+          <div class="answer-display-box">
+            <div class="answer-label" id="answerLabel">Final Answer</div>
+            <div class="answer-main" id="answerMain">—</div>
+            <div class="answer-sub" id="answerSub"></div>
+          </div>
+          <div class="answer-verification" id="answerVerification"></div>
+          <div class="answer-actions">
+            <button type="button" class="action-pill-btn" id="copyAnswerBtn">📋 Copy Answer</button>
+            <button type="button" class="action-pill-btn" id="sendToGraphBtn">📈 Graph This Result</button>
+            <button type="button" class="action-pill-btn" id="diffAgainBtn">d/dx Again</button>
+          </div>
+        </article>
+
+        <!-- Step-by-Step Guide Card -->
+        <article class="card steps-card">
+          <div class="card-top-row">
+            <span class="section-tag tag-amber">HOW IT WAS SOLVED</span>
+            <span class="steps-count" id="stepsCount">0 steps</span>
+          </div>
+          <h3 class="card-heading">Step-by-Step Solution</h3>
+          <ol class="steps-list" id="stepsList"></ol>
+        </article>
+
+        <!-- Interactive Graph Canvas Card (Wide) -->
+        <article class="card graph-card" id="graphCard">
+          <div class="graph-header">
+            <div>
+              <span class="section-tag tag-mint">INTERACTIVE VISUAL PLOT</span>
+              <h3 class="card-heading" id="graphTitle">Live Function Graph</h3>
+            </div>
+            <div class="graph-controls">
+              <button type="button" class="icon-btn" id="zoomInBtn" title="Zoom in">＋</button>
+              <button type="button" class="icon-btn" id="zoomOutBtn" title="Zoom out">－</button>
+              <button type="button" class="icon-btn" id="resetViewBtn" title="Reset view">↺ Reset</button>
+              <button type="button" class="icon-btn wide" id="exportPngBtn" title="Download graph image">⬇ PNG</button>
+            </div>
+          </div>
+
+          <div class="overlay-toggles">
+            <label class="ov-chip ov-main"><input type="checkbox" id="toggleMain" checked /> <span>f(x) Curve</span></label>
+            <label class="ov-chip ov-deriv"><input type="checkbox" id="toggleDeriv" /> <span>f'(x) Slope</span></label>
+            <label class="ov-chip ov-second"><input type="checkbox" id="toggleSecond" /> <span>f''(x) Concavity</span></label>
+            <label class="ov-chip ov-area"><input type="checkbox" id="toggleArea" checked /> <span>∫ Shaded Area</span></label>
+            <label class="ov-chip ov-points"><input type="checkbox" id="togglePoints" checked /> <span>Key Points</span></label>
+            <div class="range-presets">
+              <button type="button" class="range-btn" data-range="-5,5">[−5, 5]</button>
+              <button type="button" class="range-btn active" data-range="-6.283,6.283">[−2π, 2π]</button>
+              <button type="button" class="range-btn" data-range="-10,10">[−10, 10]</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="graphCanvas"></canvas>
+            <div class="canvas-hint">Drag to pan · Scroll to zoom · Hover curve to inspect slope &amp; coordinates</div>
+            <div class="hover-readout hidden" id="hoverReadout"></div>
+          </div>
+
+          <!-- Increasing / Decreasing Color Timeline Bar -->
+          <div class="mono-bar-wrap" id="monoBarWrap">
+            <div class="mono-bar-header">
+              <span><strong>Slope Map across view:</strong> Where the curve rises vs. falls</span>
+              <span class="mono-legend">
+                <i class="leg-inc"></i> Increasing
+                <i class="leg-dec"></i> Decreasing
+                <i class="leg-flat"></i> Flat / Turning
+              </span>
+            </div>
+            <div class="mono-bar" id="monoBar"></div>
+            <div class="mono-ticks" id="monoTicks"></div>
+          </div>
+        </article>
+
+        <!-- Plain-English Graph Description Card -->
+        <article class="card describe-card" id="describeCard">
+          <div class="card-top-row">
+            <span class="section-tag tag-purple">PLAIN-ENGLISH GRAPH DESCRIPTION</span>
+            <span class="shape-badge" id="curveFamilyBadge">Polynomial</span>
+          </div>
+          <h3 class="card-heading">What This Graph Tells You</h3>
+          <p class="describe-summary" id="describeSummary"></p>
+
+          <div class="facts-grid" id="graphFactsGrid">
+            <!-- Populated dynamically with Domain, Range, Intercepts, Extrema, Inflection, Symmetry, End Behavior, Asymptotes -->
+          </div>
+        </article>
+      </section>
+
+      <!-- Informative Empty-State Visual Guide (before first solve) -->
+      <section class="intro-bento" id="introBento" aria-label="What PrismCalc can solve">
+        <div class="intro-tile tile-coral">
+          <div class="tile-emoji">∂</div>
+          <h3>Differentiation Lab</h3>
+          <p>Power, product, quotient, and chain rules applied symbolically with every step explained clearly.</p>
+          <button type="button" class="tile-try" data-q="Find the derivative of e^x * sin(x)">Try eˣ·sin(x) →</button>
+        </div>
+        <div class="intro-tile tile-cobalt">
+          <div class="tile-emoji">∫</div>
+          <h3>Integration Engine</h3>
+          <p>Indefinite antiderivatives (+ C) and definite integrals with shaded area, exact values, and Simpson's verification.</p>
+          <button type="button" class="tile-try" data-q="Integrate 1/(x^2 + 1) from -1 to 1">Try ∫ 1/(x²+1) →</button>
+        </div>
+        <div class="intro-tile tile-mint">
+          <div class="tile-emoji">∿</div>
+          <h3>Graph &amp; Description</h3>
+          <p>Automatically spots roots, local max/min, inflection points, concavity, asymptotes, and writes a clear summary.</p>
+          <button type="button" class="tile-try" data-q="Describe the graph of y = sin(x) * e^(-0.2*x)">Try damped wave →</button>
+        </div>
+        <div class="intro-tile tile-amber">
+          <div class="tile-emoji">∑</div>
+          <h3>Equations &amp; Arithmetic</h3>
+          <p>Solves linear and quadratic equations (even complex roots!) plus everyday multi-step engineering calculations.</p>
+          <button type="button" class="tile-try" data-q="Solve 2x^2 + 4x + 10 = 0">Try complex roots →</button>
+        </div>
+      </section>
+
+      <!-- BOTTOM ROW: Recent History + Interactive 1st-Year Cheat Sheet -->
+      <section class="bottom-grid" id="studySection" aria-label="History and engineering math reference">
+        <!-- Recent Background Calculations -->
+        <article class="card history-card">
+          <div class="card-top-row">
+            <span class="section-tag tag-cobalt">RECENT HISTORY</span>
+            <div class="card-inline-actions">
+              <button type="button" class="mini-btn" id="openHistoryFromCardBtn">Open Panel ↗</button>
+              <button type="button" class="mini-btn" id="clearHistoryBtn">Clear All</button>
+            </div>
+          </div>
+          <h3 class="card-heading">Past Background Runs</h3>
+          <div class="history-list" id="historyList">
+            <p class="empty-muted">Your solved questions will appear here for one-click replay.</p>
+          </div>
+        </article>
+
+        <!-- Interactive Engineering Cheat Sheet -->
+        <article class="card cheat-card">
+          <div class="card-top-row">
+            <span class="section-tag tag-coral">STUDY COMPANION</span>
+            <div class="cheat-tabs" id="cheatTabs">
+              <button type="button" class="cheat-tab active" data-tab="diff">Derivatives</button>
+              <button type="button" class="cheat-tab" data-tab="int">Integrals</button>
+              <button type="button" class="cheat-tab" data-tab="graph">Graph Cues</button>
+              <button type="button" class="cheat-tab" data-tab="paste">Paste Tips</button>
+            </div>
+          </div>
+          <h3 class="card-heading">1st-Year Engineering Quick Reference</h3>
+          <div class="cheat-content" id="cheatContent"></div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>PrismCalc runs 100% locally in your browser — math is computed off-thread in a background Web Worker when supported.</span>
+    </footer>
+  </div>
+
+  <!-- Slide-out History Panel -->
+  <div class="history-backdrop hidden" id="historyBackdrop" aria-hidden="true"></div>
+  <aside class="history-panel" id="historyPanel" role="dialog" aria-modal="false" aria-label="Calculation history panel" aria-hidden="true">
+    <div class="hp-header">
+      <div>
+        <span class="section-tag tag-cobalt">SAVED WORKSPACE</span>
+        <h2 class="hp-title">History Panel</h2>
+      </div>
+      <button type="button" class="icon-btn" id="closeHistoryPanelBtn" title="Close History Panel (Esc)" aria-label="Close history panel">✕</button>
+    </div>
+
+    <div class="hp-stats" id="hpStats">
+      <div class="hp-stat stat-cobalt"><strong id="hpStatTotal">0</strong><span>Saved</span></div>
+      <div class="hp-stat stat-amber"><strong id="hpStatPinned">0</strong><span>Pinned</span></div>
+      <div class="hp-stat stat-mint"><strong id="hpStatAvg">—</strong><span>Avg Speed</span></div>
+    </div>
+
+    <div class="hp-search-wrap">
+      <span class="hp-search-icon" aria-hidden="true">🔍</span>
+      <input type="search" id="hpSearchInput" class="hp-search" placeholder="Search questions or answers..." aria-label="Search history" />
+    </div>
+
+    <div class="hp-filters" id="hpFilters" role="tablist" aria-label="Filter history by topic">
+      <button type="button" class="hp-filter active" data-filter="all">All</button>
+      <button type="button" class="hp-filter" data-filter="pinned">★ Pinned</button>
+      <button type="button" class="hp-filter" data-filter="diff">d/dx</button>
+      <button type="button" class="hp-filter" data-filter="int">∫ Integral</button>
+      <button type="button" class="hp-filter" data-filter="graph">Graph</button>
+      <button type="button" class="hp-filter" data-filter="solve">Equation</button>
+      <button type="button" class="hp-filter" data-filter="calc">Calc</button>
+    </div>
+
+    <div class="hp-list" id="hpList">
+      <p class="empty-muted">Your solved questions will appear here for search, pinning, and one-click replay.</p>
+    </div>
+
+    <div class="hp-footer">
+      <button type="button" class="mini-btn" id="hpExportBtn" title="Download history as a study sheet (.txt)">⬇ Export Notes</button>
+      <button type="button" class="mini-btn danger-btn" id="hpClearUnpinnedBtn" title="Clear unpinned entries">Clear Unpinned</button>
+      <button type="button" class="mini-btn danger-btn" id="hpClearAllBtn" title="Clear all history">Clear All</button>
+    </div>
+  </aside>
+
+  <!-- Mobile Bottom App Tab Bar -->
+  <nav class="mobile-tabbar" id="mobileTabbar" aria-label="Mobile app navigation">
+    <button type="button" class="mob-tab active" data-mob="solve">
+      <span>✍️</span>
+      <small>Solve</small>
+    </button>
+    <button type="button" class="mob-tab" data-mob="graph">
+      <span>📈</span>
+      <small>Graph</small>
+    </button>
+    <button type="button" class="mob-tab" data-mob="history">
+      <span>🕘</span>
+      <small>History</small>
+    </button>
+    <button type="button" class="mob-tab" data-mob="formulas">
+      <span>📚</span>
+      <small>Formulas</small>
+    </button>
+    <button type="button" class="mob-tab" data-mob="help">
+      <span>❓</span>
+      <small>Guide</small>
+    </button>
+  </nav>
+
+  <!-- Quick Command / Help Modal (Ctrl+K / ?) -->
+  <div class="modal-backdrop hidden" id="modalBackdrop" aria-hidden="true"></div>
+  <div class="app-modal hidden" id="appModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header">
+      <div>
+        <span class="section-tag tag-purple" id="modalTag">QUICK LAUNCHER</span>
+        <h2 class="modal-title" id="modalTitle">Jump Anywhere in PrismCalc</h2>
+      </div>
+      <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close dialog">✕</button>
+    </div>
+
+    <div class="modal-search-wrap" id="modalSearchWrap">
+      <input type="search" id="modalSearchInput" class="hp-search" placeholder="Type an action, topic, or example (e.g. integral, dark, cubic)..." autocomplete="off" />
+    </div>
+
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts -->
+  <script src="math-engine.js"></script>
+  <script src="graph.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
